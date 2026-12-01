@@ -250,9 +250,12 @@ await car.waitForSelector('.split');
 await waitPlaying(car, true);
 await car.waitForFunction((s) => document.querySelector(s).currentTime > 2.5, VIDEO, { timeout: 8000 }).catch(() => {});
 await railBtn(car, 'Tìm kiếm').click();
-const mic = car.locator('.view[data-view="search"] .search-mic');
+// Giai đoạn 18: ở 1024x600 khung danh sách hẹp nên micro cạnh ô nhường chỗ cho ô tìm kiếm; micro là nút "Giọng nói" trên
+// thanh mục (cùng hộp nghe, cùng voicePause). Các bước V1-V10 bấm nút đó.
+const mic = car.locator('.rail .rail-mic');
 const recCount = () => car.evaluate(() => window.__recs.length);
-check('V0 mục Tìm kiếm có nút micro, nhạc đang phát', await mic.isVisible() && await isPlaying(car));
+check('V0 mục Tìm kiếm: có nút "Giọng nói" trên thanh mục (micro cạnh ô ẩn vì khung hẹp), nhạc đang phát',
+  await mic.isVisible() && !(await car.locator('.view[data-view="search"] .search-mic').isVisible()) && await isPlaying(car));
 const title0 = await nowTitle(car);
 const t0 = await time(car);
 await mic.click();
@@ -325,16 +328,16 @@ await car.evaluate(() => window.__say('đổi bài'));
 await sleep(2300);
 check('V10 trong lúc nghe đổi sang bài khác (nút vô lăng): tìm xong bài mới vẫn phát', newTitle !== titleBefore && (await nowTitle(car)) === newTitle && await isPlaying(car), `${titleBefore} -> ${newTitle}`);
 
-// micro ở Trang chủ
+// micro khi đang ở Trang chủ (giai đoạn 18: micro cạnh ô ở Trang chủ cũng ẩn ở 1024x600 -> nút "Giọng nói" trên thanh mục)
 await railBtn(car, 'Trang chủ').click();
-const homeMic = car.locator('.view[data-view="home"] .search-mic');
-await homeMic.click();
+check('V11a Trang chủ 1024x600: micro cạnh ô ẩn, còn nút "Giọng nói"', !(await car.locator('.view[data-view="home"] .search-mic').isVisible()) && await mic.isVisible());
+await mic.click();
 const pausedHome = await waitPlaying(car, false, 3000);
 await car.evaluate(() => window.__say('nhạc trang chủ'));
 await sleep(600);
 const midHome = { view: await activeView(car), playing: await isPlaying(car), query: await car.locator('.view[data-view="search"] .search-input').inputValue() };
 await car.locator('.view[data-view="search"] .vrow').first().waitFor({ timeout: 8000 });
-check('V11 micro ở Trang chủ: dừng lúc nghe, sang mục Tìm kiếm tìm câu vừa nói, đang tìm vẫn dừng, tìm xong phát tiếp',
+check('V11 micro từ Trang chủ: dừng lúc nghe, sang mục Tìm kiếm tìm câu vừa nói, đang tìm vẫn dừng, tìm xong phát tiếp',
   pausedHome && midHome.view === 'search' && !midHome.playing && midHome.query === 'nhạc trang chủ' && await waitPlaying(car, true, 4000), JSON.stringify(midHome));
 searchDelay = 0;
 

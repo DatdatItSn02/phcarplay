@@ -58,5 +58,5 @@ export function emptyState({ iconName = 'music', title, text = '', action = null
     icon(iconName, 48),
     title ? h('p', { class: 'empty-title' }, title) : null,
     text ? h('p', {}, text) : null,
-    action ? h('button', { type: 'button', class: 'btn btn-primary', onclick: action.onClick }, action.icon ? icon(action.icon) : null, action.label) : null);
+    action ? h('button', { type: 'button', class: action.cls ? `btn btn-primary ${action.cls}` : 'btn btn-primary', onclick: action.onClick }, action.icon ? icon(action.icon) : null, action.label) : null);
 }

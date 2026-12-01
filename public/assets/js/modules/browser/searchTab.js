@@ -3,8 +3,29 @@ import { icon } from '../../core/icons.js';
 import { videoRow, skeletonRows, emptyState } from '../youtube/videoRow.js';
 import { videoMenu } from '../youtube/videoActions.js';
 import { createRecentSearches } from './recentSearches.js';
-import { micButton } from './searchBar.js';
+import { micButton, voiceOpener } from './searchBar.js';
 import { createKeyHintPolicy, keyHintBanner } from './keyHint.js';
+
+/**
+ * Trạng thái trống của mục Tìm kiếm (chưa có "tìm gần đây"). onVoice: có thì máy nói để tìm được.
+ * Giai đoạn 18: có nút lớn "Nói để tìm" (màn hình xe, iPad). Điện thoại giữ nguyên như trước: câu cũ, không có nút
+ * (app.css ẩn .only-wide / hiện .only-phone dưới 600px) - điện thoại vẫn có micro cạnh ô tìm kiếm.
+ * Máy không nói được thì câu chữ không nhắc tới micro.
+ */
+export function emptySearchState(onVoice) {
+  if (!onVoice) {
+    return { iconName: 'search', title: 'Tìm video, bài hát', text: 'Gõ tên bài hát, ca sĩ hoặc video vào ô tìm kiếm. Các lần tìm gần đây sẽ hiện ở đây để bấm lại.' };
+  }
+  return {
+    iconName: 'search',
+    title: 'Tìm video, bài hát',
+    text: [
+      h('span', { class: 'only-wide' }, 'Bấm "Nói để tìm" rồi nói tên bài hát, hoặc gõ vào ô tìm kiếm. Các lần tìm gần đây sẽ hiện ở đây để bấm lại.'),
+      h('span', { class: 'only-phone' }, 'Gõ vào ô tìm kiếm hoặc bấm micro để nói. Các lần tìm gần đây sẽ hiện ở đây để bấm lại.'),
+    ],
+    action: { label: 'Nói để tìm', icon: 'mic', cls: 'empty-voice only-wide', onClick: () => onVoice() },
+  };
+}
 
 /**
  * Mục Tìm kiếm: ô tìm lớn, tìm gần đây (bấm lại thay vì gõ), gợi ý khi gõ, tìm bằng giọng nói,
@@ -24,6 +45,7 @@ export function mountSearchTab(container, { media, recent: recentStore, keyHint 
     hintSlot.append(keyHintBanner({ isUser: keyHint.isUser, onAdd: () => keyHint.openKeySettings(), onLater: () => hintPolicy.snooze() }));
   }
   const recent = recentStore || createRecentSearches();
+  const openVoice = voiceOpener(voice);   // null = máy này không nói để tìm được
   let query = '';
   let next = null;
   let loading = false;
@@ -58,7 +80,7 @@ export function mountSearchTab(container, { media, recent: recentStore, keyHint 
     clear(recentBox);
     const items = recent.list();
     if (!items.length) {
-      recentBox.append(emptyState({ iconName: 'search', title: 'Tìm video, bài hát', text: 'Gõ vào ô tìm kiếm hoặc bấm micro để nói. Các lần tìm gần đây sẽ hiện ở đây để bấm lại.' }));
+      recentBox.append(emptyState(emptySearchState(openVoice ? () => openVoice({ onResult: (text) => search(text), hold: voicePause }) : null)));
       return;
     }
     recentBox.append(
