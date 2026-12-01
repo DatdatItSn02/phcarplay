@@ -205,8 +205,12 @@ await waitPlaying(page, true);
 
 // tìm bằng giọng nói của máy
 await railBtn(page, 'Tìm kiếm').click();
-const mic = page.locator('.view[data-view="search"] .search-mic');
-check('A10 WebView không có Web Speech nhưng ứng dụng có nhận giọng nói: vẫn hiện nút micro', await mic.isVisible());
+// Giai đoạn 18: màn hình xe 1024x600 có nút "Giọng nói" trên thanh mục; khung danh sách hẹp (s) nên micro cạnh ô nhường chỗ
+// cho ô tìm kiếm (vẫn có trong DOM, bị ẩn). Các bước dưới bấm nút trên thanh mục - đi cùng đường nhận giọng nói của máy.
+const mic = page.locator('.rail .rail-mic');
+const sideMic = page.locator('.view[data-view="search"] .search-mic');
+check('A10 WebView không có Web Speech nhưng ứng dụng có nhận giọng nói: vẫn có micro (nút "Giọng nói" trên thanh mục; micro cạnh ô ẩn vì khung hẹp)',
+  await mic.isVisible() && (await sideMic.count()) === 1 && !(await sideMic.isVisible()));
 await mic.click();
 await page.waitForTimeout(300);
 let msgs = await sent(page);
@@ -278,7 +282,7 @@ await ctx.close();
 await waitPlaying(page, true);
 const bInfo = await page.evaluate(() => ({ app: document.documentElement.getAttribute('data-app'), ph: typeof window.__phApp, pip: (() => { const b = document.querySelector('button[aria-label="Cửa sổ nổi"]'); return Boolean(b && !b.hidden); })() }));
 await railBtn(page, 'Tìm kiếm').click();
-const bMic = await page.locator('.view[data-view="search"] .search-mic').count();
+const bMic = await page.locator('.view[data-view="search"] .search-mic, .rail .rail-mic').count();
 await setVisibility(page, 'hidden');
 await page.waitForTimeout(800);
 const bStill = await isPlaying(page);
@@ -311,7 +315,7 @@ await waitPlaying(page, true);
 const dKey = await call(page, 'mediaKey', 'toggle');
 const dPaused = await waitPlaying(page, false);
 await railBtn(page, 'Tìm kiếm').click();
-const dMic = await page.locator('.view[data-view="search"] .search-mic').count();
+const dMic = await page.locator('.view[data-view="search"] .search-mic, .rail .rail-mic').count();
 const dBack = await call(page, 'back');
 check('D1 không có kênh: phím nhạc và Quay lại vẫn chạy, không có giọng nói của máy (và không có Web Speech) thì ẩn micro', dKey === true && dPaused && dMic === 0 && dBack === true);
 await ctx.close();

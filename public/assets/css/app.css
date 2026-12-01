@@ -653,9 +653,12 @@ textarea.input { padding: .75rem 1rem; line-height: 1.5; }
 .player[data-phone] .ctl-group { gap: 1.25rem; }
 .player[data-phone] .ctl-main { width: 4.25rem; height: 4.25rem; }
 
-/* Đang gõ tìm kiếm trên điện thoại (bàn phím ảo hiện): ẩn thanh mục dưới cùng, thanh phát nhỏ lên trên cùng,
-   ô tìm kiếm và gợi ý dùng phần còn lại (khung chia đang ở chế độ "chỉ danh sách"). */
-html[data-typing] .rail { display: none; }
+/* Đang gõ tìm kiếm (điện thoại; từ giai đoạn 18 cả iPad dọc - typingMode.js) khi bàn phím ảo hiện: ẩn thanh mục dưới cùng,
+   thanh phát nhỏ lên trên cùng, ô tìm kiếm và gợi ý dùng phần còn lại (khung chia đang ở chế độ "chỉ danh sách").
+   Chỉ ẩn thanh mục khi nó nằm DƯỚI: iPad 12.9" dọc (1024x1366) có thanh mục bên trái, ẩn đi thì cả màn hình giật ngang. */
+@media (max-width: 40rem), (orientation: portrait) and (max-width: 60rem) {
+  html[data-typing] .rail { display: none; }
+}
 html[data-typing] .minibar { order: -1; margin: 0 0 .5rem; }
 html[data-typing] .minibar-thumb { width: 4rem; }
 /* thanh nhỏ khi đang gõ: chỉ giữ nút phát/dừng để tên bài còn đủ chỗ */
@@ -834,3 +837,44 @@ html[data-cast="side"] .browse[data-w="xs"] .skel-row { flex-direction: row; pad
 @media (prefers-reduced-motion: reduce) { .cast-busy-icon { animation: none; } }
 @keyframes cast-pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.9); opacity: .6; } }
 @media (prefers-reduced-motion: reduce) { .cast-spin { animation-duration: 3s; } }
+
+/* ---------- Giai đoạn 18: iPad - nút "Giọng nói" trên thanh mục, ô tìm kiếm rộng hơn, "Nói để tìm" ---------- */
+/* Nút "Giọng nói" ngay sau "Tìm kiếm": vòng tròn đỏ (giống micro đỏ trong hộp "Đang nghe...") để dễ thấy, bấm một lần. */
+.rail-mic { min-height: 4.75rem; }
+.rail-mic-dot { flex: none; width: 2.75rem; height: 2.75rem; border-radius: 50%; display: grid; place-items: center; background: var(--brand); color: #fff; }
+.rail-mic:active .rail-mic-dot { transform: scale(.94); }
+/* màn hình thấp: nút mic cao bằng các nút khác (bớt khoảng đệm trên/dưới) để menu không phải cuộn */
+@media (max-height: 640px) {
+  .rail-mic { min-height: 3.75rem; padding-top: .125rem; padding-bottom: .125rem; }
+  .rail-mic-dot { width: 2.25rem; height: 2.25rem; }
+}
+@media (max-height: 520px) {
+  .rail-mic { min-height: 3.5rem; }
+  .rail-mic-dot { width: 2rem; height: 2rem; }
+}
+/* thanh mục nằm dưới (iPad dọc) */
+@media (max-width: 40rem), (orientation: portrait) and (max-width: 60rem) {
+  .rail-mic { min-height: 3.5rem; }
+  .rail-mic-dot { width: 2.25rem; height: 2.25rem; margin-top: -.25rem; }
+}
+/* Điện thoại (hẹp hơn 600px): không có nút này - thanh dưới đã đủ 6 nút; điện thoại giữ micro cạnh ô tìm kiếm. */
+@media (max-width: 599px) { .rail-mic { display: none; } }
+/* Màn hình xe thấp (cao <= 520px, 800x480): menu không đủ chỗ cho 8 nút -> nút Sáng/Tối nhường chỗ
+   (vẫn đổi được trong Cài đặt > Giao diện). Chữ lớn ở màn hình cao <= 760px (1024x600, 1280x720) cũng vậy. */
+@media (min-width: 600px) and (max-height: 520px) { .rail[data-mic] .rail-theme { display: none; } }
+@media (min-width: 600px) and (max-height: 760px) { html[data-text="large"] .rail[data-mic] .rail-theme { display: none; } }
+/* Ô tìm kiếm rộng hơn: khi thanh mục ĐANG HIỆN nút "Giọng nói" (rộng >= 600px) và khung danh sách hẹp (xs, s) thì bỏ
+   micro cạnh ô ở Trang chủ và Tìm kiếm. Khung rộng (m, l) giữ micro cạnh ô như YouTube. Đang gõ thì không đổi gì. */
+@media (min-width: 600px) {
+  html:not([data-typing]) .rail[data-mic] ~ .workspace .browse[data-w="xs"] .search-mic,
+  html:not([data-typing]) .rail[data-mic] ~ .workspace .browse[data-w="s"] .search-mic { display: none; }
+}
+/* Mục Tìm kiếm lúc trống: nút lớn "Nói để tìm". Điện thoại giữ như cũ (câu cũ, không nút). */
+.empty .empty-voice { min-height: 3.75rem; padding: 0 1.75rem; font-size: 1.125rem; background: var(--brand); color: #fff; }
+.empty .empty-voice:hover { background: var(--brand); opacity: .9; }
+.empty .empty-voice .ico { width: 1.75rem; height: 1.75rem; opacity: 1; }
+.only-phone { display: none; }
+@media (max-width: 599px) {
+  .only-wide { display: none !important; }
+  .only-phone { display: inline; }
+}

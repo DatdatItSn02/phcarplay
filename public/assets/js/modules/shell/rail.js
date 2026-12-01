@@ -9,8 +9,11 @@ import { avatar } from '../../core/avatar.js';
  * onCast(): có thì thêm nút "Chiếu ĐT" (giai đoạn 15: chiếu màn hình điện thoại lên màn hình này; ẩn trên điện thoại).
  * onShare(): có thì thêm nút "Chia sẻ" (giai đoạn 17: điện thoại chia sẻ màn hình lên xe; chỉ hiện ở bố cục điện thoại,
  *            khi đó nút Sáng/Tối nhường chỗ - vẫn đổi được trong Cài đặt > Giao diện).
+ * onVoice(): có thì thêm nút "Giọng nói" ngay sau "Tìm kiếm" (giai đoạn 18: bấm một lần từ mục nào cũng mở hộp nghe).
+ *            Chỉ truyền khi máy nói để tìm được. Nút là một hành động, không phải một mục: không nhận aria-current.
+ *            Ẩn trên điện thoại (thanh dưới đã đủ 6 nút); màn hình thấp (cao <= 520px) thì nút Sáng/Tối nhường chỗ (app.css).
  */
-export function createRail({ items, onSelect, appearance, user, onSettings, onCast = null, onShare = null }) {
+export function createRail({ items, onSelect, appearance, user, onSettings, onCast = null, onShare = null, onVoice = null }) {
   const buttons = {};
   items.forEach((it) => {
     buttons[it.id] = h('button', { type: 'button', class: 'rail-item', 'data-id': it.id, onclick: () => onSelect(it.id) }, icon(it.icon, 28), h('span', {}, it.label));
@@ -38,9 +41,12 @@ export function createRail({ items, onSelect, appearance, user, onSettings, onCa
   const shareBtn = onShare ? h('button', { type: 'button', class: 'rail-item rail-share', 'aria-pressed': 'false', 'aria-haspopup': 'dialog', title: 'Chia sẻ màn hình điện thoại lên màn hình xe', onclick: onShare },
     icon('cast', 28), h('span', {}, 'Chia sẻ')) : null;
 
-  const el = h('nav', { class: 'rail', 'aria-label': 'Điều hướng chính', 'data-share': shareBtn ? '' : null },
+  const micBtn = onVoice ? h('button', { type: 'button', class: 'rail-item rail-mic', 'aria-label': 'Tìm bằng giọng nói', 'aria-haspopup': 'dialog', title: 'Tìm bằng giọng nói', onclick: () => onVoice() },
+    h('span', { class: 'rail-mic-dot', 'aria-hidden': 'true' }, icon('mic', 26)), h('span', {}, 'Giọng nói')) : null;
+
+  const el = h('nav', { class: 'rail', 'aria-label': 'Điều hướng chính', 'data-share': shareBtn ? '' : null, 'data-mic': micBtn ? '' : null },
     h('span', { class: 'brand-mark', 'aria-hidden': 'true' }, icon('car', 24)),
-    items.map((it) => buttons[it.id]),
+    items.map((it) => (it.id === 'search' && micBtn ? [buttons[it.id], micBtn] : buttons[it.id])),
     h('span', { class: 'rail-spacer' }),
     castBtn,
     shareBtn,

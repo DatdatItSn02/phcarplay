@@ -19,6 +19,8 @@ import { openCastSenderDialog } from '../cast/castSenderDialog.js';
 import { createCastDevice, receiverNameFromUa } from '../cast/castDevice.js';
 import { createCastIncoming } from '../cast/castIncoming.js';
 import { createVoicePause } from '../browser/voicePause.js';
+import { voiceOpener } from '../browser/searchBar.js';
+import { createTypingMode } from './typingMode.js';
 
 registerPanel(playerPanel);
 registerPanel(browserPanel);
@@ -116,50 +118,6 @@ function connectApp(nativeApp, media) {
 
 const controllerOf = (media) => media.controller;
 const surfaceOf = (media) => media.surface || media.video;
-
-const PHONE_QUERY = '(max-width: 599px)';
-const TYPING_RESTORE_MS = 150;
-
-function createTypingMode(split) {
-  const doc = document.documentElement;
-  let active = false;
-  let prevFocus = null;
-  let timer = 0;
-  const isSearch = (el) => Boolean(el && el.classList && el.classList.contains('search-input'));
-  const isPhone = () => Boolean(window.matchMedia && window.matchMedia(PHONE_QUERY).matches)
-    && split.controller.snapshot().orientation !== 'horizontal';
-  function enter() {
-    clearTimeout(timer);
-    if (active || !isPhone()) return;
-    active = true;
-    prevFocus = split.controller.snapshot().focus || null;
-    doc.setAttribute('data-typing', '');
-    if (prevFocus !== 'right') split.controller.setFocus('right');
-  }
-  function leave() {
-    if (!active) return;
-    active = false;
-    doc.removeAttribute('data-typing');
-    if (split.controller.snapshot().focus === 'right' && prevFocus !== 'right') split.controller.setFocus(prevFocus);
-  }
-  const onIn = (e) => { if (isSearch(e.target)) enter(); };
-  // Chờ một chút: bấm vào gợi ý cũng làm ô tìm kiếm mất tiêu điểm, đừng để giao diện nhảy trước khi bấm xong.
-  const onOut = (e) => {
-    if (!isSearch(e.target)) return;
-    clearTimeout(timer);
-    timer = setTimeout(() => { if (!isSearch(document.activeElement)) leave(); }, TYPING_RESTORE_MS);
-  };
-  document.addEventListener('focusin', onIn);
-  document.addEventListener('focusout', onOut);
-  return {
-    destroy() {
-      clearTimeout(timer);
-      document.removeEventListener('focusin', onIn);
-      document.removeEventListener('focusout', onOut);
-      doc.removeAttribute('data-typing');
-    },
-  };
-}
 
 /**
  * Khung ứng dụng: thanh điều hướng phía tài xế + hai khung (trình phát | danh sách) + thanh phát nhỏ.
@@ -297,8 +255,21 @@ export function mountShell(root, { appName, session, api, appearance, homeChips,
     };
   }
 
+  // Giai đoạn 18: nút "Giọng nói" trên thanh mục - bấm một lần từ mục nào cũng mở hộp nghe; nói xong thì sang mục Tìm kiếm.
+  // Trả về Promise của việc tìm (browse.show('search', { query })) để voicePause phát nhạc lại khi tìm xong.
+  // Chỉ có khi máy nói để tìm được (cùng điều kiện với micro cạnh ô tìm kiếm).
+  const openVoice = voiceOpener(app.voice);
+  const voiceSearch = openVoice ? () => openVoice({
+    hold: voicePause,
+    onResult: (text) => {
+      if (split.controller.snapshot().focus === 'left') split.controller.setFocus(null);   // đang "Chỉ video": hiện lại danh sách
+      return browse.show('search', { query: text });
+    },
+  }) : null;
+
   const rail = createRail({
     items: VIEWS,
+    onVoice: voiceSearch,
     onSelect: select,
     appearance,
     user,
@@ -321,6 +292,7 @@ export function mountShell(root, { appName, session, api, appearance, homeChips,
 
   // Giai đoạn 14: điện thoại dọc, bấm vào ô tìm kiếm (bàn phím ảo hiện lên) -> tạm chuyển sang "chỉ danh sách" + thanh phát
   // nhỏ, ẩn thanh mục dưới cùng, để ô tìm kiếm và gợi ý không đè lên video/nút. Rời ô (đóng bàn phím, bấm Tìm) thì trở lại.
+  // Giai đoạn 18: bật cả cho iPad dọc (khung chia dọc, rộng <= 1024px) - xem typingMode.js.
   const typing = createTypingMode(split);
 
   // .screen = [khung chiếu điện thoại (chỉ hiện khi đang chiếu, chiếm hẳn một bên màn hình)] + [.app: toàn bộ ứng dụng nghe nhạc]

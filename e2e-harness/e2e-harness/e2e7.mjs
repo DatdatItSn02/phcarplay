@@ -211,7 +211,10 @@ calls.length = 0;
 await page.locator('.chip', { hasText: 'Bolero' }).click();
 check('7 bấm danh mục "Bolero": tìm sẵn từ khóa, không phải gõ', await until(page, () => true) && await (async () => { await page.waitForTimeout(400); return calls.some((c) => c.startsWith('GET /api/youtube/search') && decodeURIComponent(c).includes('bolero')); })());
 check('7 danh mục đang chọn được đánh dấu', (await page.locator('.chip', { hasText: 'Bolero' }).getAttribute('aria-pressed')) === 'true');
-await page.locator('.view:not([hidden])').getByRole('button', { name: 'Tìm bằng giọng nói' }).click();
+// Giai đoạn 18: ở 1024x600 khung danh sách hẹp nên micro cạnh ô nhường chỗ, nút "Giọng nói" nằm trên thanh mục.
+check('7 Trang chủ 1024x600: micro cạnh ô ẩn (ô rộng hơn), có nút "Giọng nói" trên thanh mục',
+  !(await page.locator('.view:not([hidden]) .search-mic').isVisible()) && await page.locator('.rail').getByRole('button', { name: 'Tìm bằng giọng nói' }).isVisible());
+await page.locator('.rail').getByRole('button', { name: 'Tìm bằng giọng nói' }).click();
 check('7 bấm micro: hiện hộp "đang nghe", chữ hiện dần', await until(page, () => /nhạc lo/.test((document.querySelector('.voice-text') || {}).textContent || '')));
 check('7 nói xong: tự đóng hộp, chuyển sang Tìm kiếm với đúng câu đã nói', await until(page, () => !document.querySelector('.voice') && document.querySelector('.search-input').value === 'nhạc lofi'));
 check('7 kết quả tìm bằng giọng nói hiện ra', await until(page, () => document.querySelectorAll('.view:not([hidden]) .vrow').length === 3));
