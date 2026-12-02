@@ -240,7 +240,9 @@ export function mountAuth(root, ctx) {
         mode === 'reset' ? null : h('div', { class: 'trial' },
           h('div', { class: 'or' }, 'hoặc'),
           h('button', { type: 'button', class: 'btn btn-ghost btn-big', onclick: () => ctx.onGuest() }, 'Dùng thử, không cần tài khoản'),
-          h('p', { class: 'hint' }, 'Playlist sẽ chỉ lưu trên thiết bị này cho đến khi bạn đăng ký.'))));
+          h('p', { class: 'hint' }, 'Playlist sẽ chỉ lưu trên thiết bị này cho đến khi bạn đăng ký.'),
+          // giai đoạn 19: chỉ hiện trên trình duyệt Android, khi đã có bản ứng dụng để tải
+          ctx.appDownload ? ctx.appDownload.authButton() : null)));
     focusFirst();
   }
 

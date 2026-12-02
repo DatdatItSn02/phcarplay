@@ -169,6 +169,7 @@ export function openSettings(ctx) {
       playsSection,
       castSection,
       bgSection,
+      ctx.appDownload ? ctx.appDownload.settingsSection() : null,   // giai đoạn 19: tải / cập nhật ứng dụng Android
       section('Giao diện', 'autoMode', theme.el),
       section('Cỡ chữ', 'textSize', text.el),
       section('Vị trí thanh điều hướng', 'swap', rail.el),

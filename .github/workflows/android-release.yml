@@ -1,0 +1,126 @@
+# Giai đoạn 19: phát hành ứng dụng Android cho nút "Tải ứng dụng Android" trên website.
+# Chạy khi đẩy lên nhánh main có thay đổi trong mobile/ (thường là tăng versionName/versionCode trong mobile/config/app.json),
+# hoặc bấm tay: tab Actions > "Phát hành ứng dụng Android" > Run workflow.
+#  - Bản versionName này đã phát hành rồi (có Release "android-vX.Y.Z") thì bỏ qua, không làm gì.
+#  - Chưa có khóa ký riêng trong secret thì DỪNG và báo cách thêm (docs/ANDROID-RELEASE.md). Không bao giờ phát hành bằng khóa thử.
+#  - Có đủ: build APK release, kiểm tra chữ ký, đăng Release "android-vX.Y.Z" kèm PHCarPlay.apk và đánh dấu là bản mới nhất.
+# Link tải cố định (website dùng link này): https://github.com/<chủ>/<repo>/releases/latest/download/PHCarPlay.apk
+name: Phát hành ứng dụng Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/android-release.yml'
+
+permissions:
+  contents: write     # tạo Release và tải APK lên
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: APK ký khóa riêng -> GitHub Releases
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Đọc phiên bản
+        id: ver
+        run: |
+          set -euo pipefail
+          NAME=$(python3 -c "import json;print(json.load(open('mobile/config/app.json',encoding='utf-8'))['versionName'])")
+          CODE=$(python3 -c "import json;print(json.load(open('mobile/config/app.json',encoding='utf-8'))['versionCode'])")
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "tag=android-v$NAME" >> "$GITHUB_OUTPUT"
+          echo "Phiên bản trong mobile/config/app.json: $NAME (versionCode $CODE)"
+
+      - name: Đã phát hành bản này chưa
+        id: exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${{ steps.ver.outputs.tag }}" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::Bản ${{ steps.ver.outputs.name }} đã có trên Releases. Muốn phát hành bản mới: tăng versionName và versionCode trong mobile/config/app.json."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Kiểm tra khóa ký riêng
+        if: steps.exists.outputs.skip == 'false'
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          missing=""
+          [ -n "$KS" ] || missing="$missing ANDROID_KEYSTORE_BASE64"
+          [ -n "$KS_PASS" ] || missing="$missing ANDROID_KEYSTORE_PASSWORD"
+          [ -n "$KEY_ALIAS" ] || missing="$missing ANDROID_KEY_ALIAS"
+          if [ -n "$missing" ]; then
+            echo "::error::Chưa có khóa ký riêng (thiếu secret:$missing). Làm theo docs/ANDROID-RELEASE.md rồi bấm chạy lại. Không phát hành bằng khóa thử."
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v4
+        if: steps.exists.outputs.skip == 'false'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.exists.outputs.skip == 'false'
+
+      - name: Build APK release
+        if: steps.exists.outputs.skip == 'false'
+        working-directory: mobile/android
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PHCP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          PHCP_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          PHCP_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          export PHCP_KEYSTORE_FILE="$RUNNER_TEMP/phcarplay-release.jks"
+          printf '%s' "$KS" | base64 -d > "$PHCP_KEYSTORE_FILE"
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+          rm -f "$PHCP_KEYSTORE_FILE"
+
+      - name: Kiểm tra chữ ký (không phải khóa thử)
+        if: steps.exists.outputs.skip == 'false'
+        run: |
+          set -euo pipefail
+          APK=$(ls mobile/android/app/build/outputs/apk/release/*.apk | head -n 1)
+          SIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          "$SIGNER" verify --print-certs "$APK" | tee certs.txt
+          if grep -q "CN=Android Debug" certs.txt; then
+            echo "::error::APK đang ký bằng khóa THỬ. Dừng lại, không phát hành."
+            exit 1
+          fi
+          cp "$APK" PHCarPlay.apk
+          sha256sum PHCarPlay.apk | tee PHCarPlay.apk.sha256
+
+      - name: Đăng lên GitHub Releases
+        if: steps.exists.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          SUM=$(cut -d' ' -f1 PHCarPlay.apk.sha256)
+          cat > notes.md <<EOF
+          Ứng dụng PH Car Play cho Android, phiên bản ${{ steps.ver.outputs.name }} (versionCode ${{ steps.ver.outputs.code }}).
+
+          Cài đặt: tải PHCarPlay.apk -> mở file -> cho phép trình duyệt "Cài ứng dụng không rõ nguồn gốc" -> Cài đặt.
+
+          SHA-256: \`$SUM\`
+          EOF
+          gh release create "${{ steps.ver.outputs.tag }}" PHCarPlay.apk \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "PH Car Play Android ${{ steps.ver.outputs.name }}" --notes-file notes.md --latest
+          echo "::notice::Đã phát hành ${{ steps.ver.outputs.tag }}. Link tải: https://github.com/$GITHUB_REPOSITORY/releases/latest/download/PHCarPlay.apk"

@@ -6,6 +6,7 @@ import { mountAuth } from './modules/auth/authView.js';
 import { mountShell } from './modules/shell/shell.js';
 import { createAppearance } from './core/appearance.js';
 import { createNativeBridge } from './core/nativeApp.js';
+import { createAppDownload } from './modules/app/appDownload.js';
 // Nhập cả module (không nhập tên lẻ) để trình duyệt còn giữ bản dialog.js cũ trong bộ nhớ đệm không làm hỏng cả trang.
 import * as dialogs from './core/dialog.js';
 
@@ -19,6 +20,8 @@ const REPLACED_MSG = 'Tài khoản của bạn vừa đăng nhập trên thiết
 const ENDED_MSG = 'Phiên đăng nhập đã kết thúc. Vui lòng đăng nhập lại.';
 const api = createApi({ baseUrl: boot.apiBase, onSessionReplaced: () => handleLoggedOut(null, REPLACED_MSG) });
 const authApi = createAuthApi(api);
+// Giai đoạn 19: nút "Tải ứng dụng Android" (trang đăng nhập + Cài đặt). Hỏi máy chủ một lần cho cả trang.
+const appDownload = createAppDownload({ api, nativeApp });
 
 const GUEST_KEY = 'carweb_guest';
 const readGuest = () => { try { return localStorage.getItem(GUEST_KEY) === '1'; } catch (e) { return false; } };
@@ -65,7 +68,7 @@ function render() {
   }
   if (session.user || guestMode) {
     unmount = mountShell(root, {
-      appName: boot.appName, session, api, appearance, homeChips: boot.homeChips, hlsJs: boot.hlsJs, youtubeEmbed: boot.youtube || null, nativeApp,
+      appName: boot.appName, session, api, appearance, homeChips: boot.homeChips, hlsJs: boot.hlsJs, youtubeEmbed: boot.youtube || null, nativeApp, appDownload,
       onLogin: () => { writeGuest(false); store.set({ guestMode: false }); },
       onLogout: async () => {
         await authApi.logout();
@@ -75,7 +78,7 @@ function render() {
     return;
   }
   mountAuth(root, {
-    authApi, appName: boot.appName, appearance, initialMode: 'login', notice: store.get().notice,
+    authApi, appName: boot.appName, appearance, initialMode: 'login', notice: store.get().notice, appDownload,
     onAuthed: (data) => { writeGuest(false); store.set({ session: data, guestMode: false, notice: null }); },
     onGuest: () => { writeGuest(true); store.set({ guestMode: true }); },
     onResetDone: () => {},

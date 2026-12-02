@@ -878,3 +878,14 @@ html[data-cast="side"] .browse[data-w="xs"] .skel-row { flex-direction: row; pad
   .only-wide { display: none !important; }
   .only-phone { display: inline; }
 }
+
+/* ---------- Giai đoạn 19: tải ứng dụng Android ---------- */
+.auth-app { margin-top: .75rem; }
+.app-dl { display: grid; gap: .75rem; justify-items: start; }
+.app-new { margin: 0; font-weight: 600; }
+.app-qr-row { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+.app-qr { width: 10rem; height: 10rem; border-radius: .5rem; flex: none; }
+.app-qr-side { display: grid; gap: .5rem; justify-items: start; }
+.app-link { color: var(--text); font-weight: 600; word-break: break-all; }
+.app-steps { margin: 0; padding-left: 1.5rem; display: grid; gap: .625rem; line-height: 1.5; }
+.app-get { justify-content: center; text-decoration: none; }
