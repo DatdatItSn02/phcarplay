@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+use App\Controllers\AppReleaseController;
 use App\Controllers\AuthController;
 use App\Controllers\CastController;
 use App\Controllers\HealthController;
@@ -20,6 +21,7 @@ use App\Middleware\RequireUser;
  */
 return function (Router $router): void {
     $router->get('/health', [HealthController::class, 'index']);
+    $router->get('/app/latest', [AppReleaseController::class, 'latest']);   // giai đoạn 19: tải ứng dụng Android
 
     $router->get('/auth/me', [AuthController::class, 'me']);
     $router->post('/auth/register', [AuthController::class, 'register']);

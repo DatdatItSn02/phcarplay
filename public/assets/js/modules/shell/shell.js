@@ -123,7 +123,7 @@ const surfaceOf = (media) => media.surface || media.video;
  * Khung ứng dụng: thanh điều hướng phía tài xế + hai khung (trình phát | danh sách) + thanh phát nhỏ.
  * Trả về hàm dọn dẹp: dừng phát và gỡ các bộ theo dõi khi màn hình bị dựng lại (đăng nhập, đăng xuất).
  */
-export function mountShell(root, { appName, session, api, appearance, homeChips, hlsJs, youtubeEmbed = null, nativeApp = null, onLogin, onLogout }) {
+export function mountShell(root, { appName, session, api, appearance, homeChips, hlsJs, youtubeEmbed = null, nativeApp = null, appDownload = null, onLogin, onLogout }) {
   clear(root);
   const user = session.user;
   const features = session.features || [];
@@ -140,7 +140,7 @@ export function mountShell(root, { appName, session, api, appearance, homeChips,
     setFocus: (side) => { if (split) split.controller.setFocus(side); },
     onChange: (fn) => { layoutListeners.push(fn); },
   };
-  const openSettingsDlg = (opts = {}) => openSettings(Object.assign({ session, api, appearance, split, canLayout, onLogin, onLogout, playStats: media.playStats, background: app.background, cast: castPhone, onPlaysCleared: () => { if (browse && browse.refreshHome) browse.refreshHome(); } }, opts));
+  const openSettingsDlg = (opts = {}) => openSettings(Object.assign({ session, api, appearance, appDownload, split, canLayout, onLogin, onLogout, playStats: media.playStats, background: app.background, cast: castPhone, onPlaysCleared: () => { if (browse && browse.refreshHome) browse.refreshHome(); } }, opts));
   // Dòng nhắc thêm khóa YouTube ở mục Tìm kiếm: người đã đăng nhập mở thẳng mục khóa trong Cài đặt, khách thì đăng nhập trước.
   const keyHint = {
     isUser: Boolean(session && session.user),

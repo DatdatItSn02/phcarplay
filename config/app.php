@@ -19,6 +19,15 @@ return [
     // Danh mục bấm nhanh ở Trang chủ: "Nhãn=từ khóa" cách nhau bằng dấu phẩy (xem App\Services\HomeChips).
     'home_chips' => Env::get('HOME_CHIPS', App\Services\HomeChips::DEFAULT),
 
+    // Giai đoạn 19: nút "Tải ứng dụng Android". Ứng dụng được GitHub Actions đăng lên mục Releases của repo này
+    // (.github/workflows/android-release.yml). Để trống APP_ANDROID_REPO thì ẩn nút tải.
+    'android_app' => [
+        'repo' => trim((string) Env::get('APP_ANDROID_REPO', 'DatdatItSn02/phcarplay')),
+        'asset' => 'PHCarPlay.apk',
+        // địa chỉ API của GitHub; chỉ đổi khi kiểm thử (máy chủ GitHub giả)
+        'api_base' => (string) Env::get('APP_ANDROID_API', 'https://api.github.com'),
+    ],
+
     'auth' => [
         'reset_ttl_minutes' => Env::int('RESET_TTL_MINUTES', 60),
         'otp_ttl_minutes' => Env::int('OTP_TTL_MINUTES', 10),   // giai đoạn 14: mã OTP quên/đổi mật khẩu

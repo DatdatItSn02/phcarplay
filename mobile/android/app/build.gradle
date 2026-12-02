@@ -70,6 +70,17 @@ android {
             keyAlias = 'androiddebugkey'
             keyPassword = 'android'
         }
+        // Giai đoạn 19: khóa ký RIÊNG cho bản phát hành (bản người dùng tải ở nút "Tải ứng dụng Android").
+        // Không có trong dự án: GitHub Actions lấy từ secret và đưa vào qua biến môi trường (xem docs/ANDROID-RELEASE.md).
+        // Thiếu biến nào thì bản release không được ký - bước phát hành sẽ dừng và báo rõ, không bao giờ dùng khóa thử.
+        if (System.getenv('PHCP_KEYSTORE_FILE')) {
+            release {
+                storeFile = file(System.getenv('PHCP_KEYSTORE_FILE'))
+                storePassword = System.getenv('PHCP_KEYSTORE_PASSWORD')
+                keyAlias = System.getenv('PHCP_KEY_ALIAS')
+                keyPassword = System.getenv('PHCP_KEY_PASSWORD') ?: System.getenv('PHCP_KEYSTORE_PASSWORD')
+            }
+        }
     }
 
     buildTypes {
@@ -78,6 +89,9 @@ android {
         }
         release {
             minifyEnabled = false
+            if (System.getenv('PHCP_KEYSTORE_FILE')) {
+                signingConfig = signingConfigs.release
+            }
         }
     }
 
